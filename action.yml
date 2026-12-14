@@ -1,0 +1,43 @@
+name: SubtitleGuard
+description: Check UTF-8 SRT or WebVTT subtitles and optionally compare them with a reference
+inputs:
+  target:
+    description: Target subtitle path
+    required: true
+  reference:
+    description: Optional reference subtitle path
+    required: false
+    default: ''
+  language:
+    description: Expected target script (auto, zh or en)
+    required: false
+    default: auto
+  tolerance:
+    description: Timing tolerance in milliseconds
+    required: false
+    default: '200'
+  strict:
+    description: Fail on warnings too
+    required: false
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Check subtitles
+      shell: bash
+      env:
+        SG_TARGET: ${{ inputs.target }}
+        SG_REFERENCE: ${{ inputs.reference }}
+        SG_LANGUAGE: ${{ inputs.language }}
+        SG_TOLERANCE: ${{ inputs.tolerance }}
+        SG_STRICT: ${{ inputs.strict }}
+      run: |
+        set -euo pipefail
+        args=("$SG_TARGET" --language "$SG_LANGUAGE" --tolerance "$SG_TOLERANCE")
+        if [[ -n "$SG_REFERENCE" ]]; then args+=(--reference "$SG_REFERENCE"); fi
+        case "$SG_STRICT" in
+          true) args+=(--strict) ;;
+          false) ;;
+          *) echo 'strict must be true or false' >&2; exit 2 ;;
+        esac
+        node "$GITHUB_ACTION_PATH/cli.js" "${args[@]}"

@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>SubtitleGuard · 字幕质检</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#f4f6fa;--ink:#172338;--muted:#52647e;--border:#dce3ee;--blue:#2854d8;--red:#b82943;--orange:#9a5608;--radius:14px}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select,.upload{cursor:pointer;background:white;border:1px solid var(--border);border-radius:8px;padding:8px 14px;font-weight:550;transition:background .15s}
+button:hover,.upload:hover{background:#edf2ff;border-color:#b8c9f5}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.upload:focus-within{outline:3px solid #9cb1ff;outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+button.primary{background:var(--blue);border-color:var(--blue);color:white}
+button.primary:hover{background:#1742bc}
+header{border-bottom:1px solid var(--border);background:#fff}
+.wrap{max-width:1200px;width:92%;margin:auto}
+.bar,.between,.row,.brand,.tools,.upload,.title,.filters{display:flex;align-items:center;gap:12px}
+.bar,.between,.title{justify-content:space-between}
+.bar{min-height:68px}
+.brand{font-size:20px;font-weight:760;letter-spacing:-.7px;gap:9px}
+.brand svg{width:34px;height:34px}
+.version,.mono,time{font-family:ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+.version{font-size:11px;background:#f0f3f8;color:var(--muted);border-radius:5px;padding:3px 7px;letter-spacing:0}
+.secure{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:#276854}
+.secure:before{content:"";background:#2f9f7a;width:7px;height:7px;border-radius:50%}
+.title{margin:28px 0 18px;flex-wrap:wrap}
+h1,h2,h3,p{margin:0}
+h1{font-size:27px;letter-spacing:-.7px}
+h2{font-size:17px}
+p,.hint,small{color:var(--muted)}
+.title p{margin-top:3px}
+.tools{gap:8px;flex-wrap:wrap}
+.panel{background:white;border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 2px 3px #152a5503}
+.inputs{padding:18px 20px 14px}
+.uploads{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.upload{position:relative;border:1px dashed #b7c4dc;background:#f9fbff;min-width:0;padding:14px 16px;gap:14px;font-weight:500}
+.upload.over{background:#e7efff}
+.upload input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}
+.fileIcon{width:38px;height:40px;border-radius:10px;background:#e6edff;color:var(--blue);display:grid;place-items:center;flex:none}
+.fileIcon svg{width:23px}
+.filename{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650}
+.filemeta{flex:1;min-width:0}
+.upload small{display:block;font-size:12px}
+.upload strong{font-size:13px;color:var(--blue)}
+.options{display:flex;gap:14px;margin-top:14px;flex-wrap:wrap;align-items:center}
+.options label{display:flex;gap:7px;align-items:center;color:var(--muted);font-size:13px}
+.options input,.options select{color:var(--ink);border:1px solid var(--border);background:white;padding:5px 8px;font-weight:500;border-radius:7px}
+.options input{width:78px}
+.link{padding:5px 3px;border:0;color:var(--blue);font-size:13px;background:transparent}
+.options .tools{margin-left:auto}
+#pasteBox{margin-top:16px}
+#pasteBox textarea{width:100%;min-height:140px;border:1px solid var(--border);padding:10px;border-radius:8px;resize:vertical;font:13px/1.5 Consolas,monospace}
+#notice{color:var(--red);font-weight:600}
+#notice:not(:empty){padding-top:12px}
+.summary{margin:18px 0;display:grid;grid-template-columns:repeat(4,1fr);padding:18px 0}
+.stat{padding:0 24px;border-right:1px solid var(--border)}
+.stat:last-child{border:0}
+.stat span{color:var(--muted);font-size:13px}
+.stat b{font-size:27px;display:block;letter-spacing:-.6px;line-height:1.3;font-weight:680;font-variant-numeric:tabular-nums}
+.stat .mono{font-size:22px;line-height:35px}
+.red{color:var(--red)}.amber{color:var(--orange)}
+.review{overflow:hidden}
+.head{padding:18px 22px 0;flex-wrap:wrap}
+.tag{font-size:12px;display:inline-flex;align-items:center;gap:6px;background:#eaf0ff;border-radius:6px;color:var(--blue);padding:3px 8px;font-weight:600}
+.tag.error{background:#ffedf0;color:var(--red)}
+.tag.warning{background:#fff3de;color:var(--orange)}
+.tag.good{background:#e8f7f1;color:#197356}
+.filters{gap:3px;padding:3px;background:#f1f4f9;border-radius:9px}
+.filters button{font-size:13px;border:0;background:transparent;color:var(--muted);padding:5px 12px}
+.filters button[aria-pressed=true]{background:white;color:var(--blue);box-shadow:0 1px 3px #14213e20}
+.track{margin:16px 22px 18px}
+#rail{position:relative;height:24px;border-radius:6px;background:repeating-linear-gradient(90deg,#e0e6ef 0 1px,transparent 1px 2.5%),#f3f6fb}
+#rail button{position:absolute;top:0;width:12px;height:24px;transform:translateX(-50%);padding:0;border:0;background:transparent;display:grid;place-items:center}
+#rail button:after{content:"";display:block;width:5px;height:15px;border-radius:4px;background:#e49a3b}
+#rail button.error:after{background:#e34d63}
+#rail button.active:after{outline:2px solid var(--ink);outline-offset:2px}
+.scale{margin-top:5px;font-size:11px;color:var(--muted)}
+.columns{display:grid;grid-template-columns:1.18fr 1fr;border-top:1px solid var(--border)}
+#list{max-height:430px;overflow:auto}
+.issue{display:grid;width:100%;grid-template-columns:75px 1fr auto;text-align:left;align-items:center;gap:13px;border:0;border-bottom:1px solid #e9edf3;border-radius:0;padding:15px 22px;font-weight:500}
+.issue[aria-current=true]{background:#edf3ff;box-shadow:inset 3px 0 var(--blue)}
+.issue:focus-visible{outline-offset:-3px}
+.issue div{min-width:0}
+.issue strong{display:block;font-weight:650}
+.issue small{display:block;font-size:12px}
+.issue time{font-size:12px;color:#425879}
+#detail{border-left:1px solid var(--border);background:#fafbfe;padding:20px 24px;min-width:0}
+#detail h3{font-size:17px;margin:10px 0 14px}
+#detail p{font-size:13px;overflow-wrap:anywhere}
+.excerpt{border-radius:9px;padding:11px 14px;background:white;border:1px solid var(--border);margin:10px 0}
+.excerpt div{margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:155px;overflow:auto}
+.advice{margin:16px 0 2px;color:var(--blue);font-weight:650;font-size:13px}
+.empty{text-align:center;padding:44px 20px;color:var(--muted)}
+footer{font-size:12px;color:var(--muted);padding:18px 0 32px}
+[hidden]{display:none!important}
+@media(max-width:780px){
+ .columns,.uploads{grid-template-columns:1fr}.summary{grid-template-columns:1fr 1fr;row-gap:16px}
+ .stat:nth-child(2){border:0}.stat{padding:0 16px}.stat .mono{font-size:19px}
+ .brand{font-size:17px}.bar .secure,.version{display:none}
+ .title{margin-top:18px}.options{gap:8px}.options .tools{margin-left:0}
+ .head,.inputs,#detail{padding:14px}.track{margin:12px 15px}.issue{grid-template-columns:62px 1fr;gap:9px;padding:12px}.issue time{grid-column:2}
+ #detail{border-left:0;border-top:1px solid var(--border)}#list{max-height:255px}
+ .upload{padding:11px}.filters button{padding:6px 9px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="brand"><svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#2854D8"/><path d="M8 11h19M8 17h10M8 23h5M17 23l4 4 8-10" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>SubtitleGuard <span class="version">v0.1.0</span></div>
+  <div class="row"><span class="secure" data-t="离线处理 · 文件不上传|Local only · No uploads"></span><button id="lang">English</button></div>
+</div></header>
+<main class="wrap">
+  <div class="title"><div><h1 data-t="字幕质检|Subtitle review"></h1><p data-t="检查译文和时间轴，定位需要回看的片段。|Find timing and translation issues before you publish."></p></div>
+    <div class="tools"><button id="demo" data-t="载入示例|Load demo"></button><button class="primary" id="export" data-t="导出报告 ↓|Export JSON ↓"></button></div>
+  </div>
+  <section class="panel inputs">
+    <div class="uploads" id="files"></div>
+    <div class="options">
+      <label><span data-t="译文语言|Target script"></span><select id="script"><option value="auto" data-t="不限|Any"></option><option value="zh" data-t="中文|Chinese"></option><option value="en" data-t="英文|English"></option></select></label>
+      <label><span data-t="允许偏移|Tolerance"></span><input type="number" id="tolerance" min="0" max="60000" value="200" step="1">ms</label>
+      <div class="tools"><button id="paste" class="link" data-t="粘贴文本|Paste text"></button><button id="detach" class="link" data-t="移除原文|Remove reference"></button><button id="clear" class="link" data-t="清空|Clear"></button></div>
+    </div>
+    <div id="pasteBox" hidden>
+      <div class="uploads"><label><span data-t="待检字幕|Target"></span><textarea id="raw0" spellcheck="false"></textarea></label><label><span data-t="原文字幕（可选）|Reference (optional)"></span><textarea id="raw1" spellcheck="false"></textarea></label></div>
+      <button id="apply" class="primary" data-t="检查文本|Check text"></button>
+      <button id="cancel" class="link" data-t="取消|Cancel"></button>
+    </div>
+    <div id="notice" role="alert"></div>
+  </section>
+  <section class="panel summary" aria-live="polite">
+    <div class="stat"><span data-t="待检字幕条数|Target cues"></span><b id="total">—</b></div>
+    <div class="stat"><span data-t="时间轴长度|Timeline"></span><b class="mono" id="duration">—</b></div>
+    <div class="stat"><span data-t="错误|Errors"></span><b id="errors" class="red">—</b></div>
+    <div class="stat"><span data-t="建议复核|Warnings"></span><b id="warnings" class="amber">—</b></div>
+  </section>
+  <section class="panel review">
+    <div class="between head"><div class="row"><h2 data-t="检查结果|Findings"></h2><span id="badge" class="tag"></span></div>
+      <div class="filters"><button data-filter="all" data-t="全部|All"></button><button data-filter="error" data-t="错误|Errors"></button><button data-filter="warning" data-t="建议复核|Warnings"></button></div>
+    </div>
+    <div class="track"><div id="rail"></div><div class="between scale mono"><span>00:00:00</span><span id="end"></span></div></div>
+    <div class="columns"><div><div id="list"></div><div class="between" id="pager" hidden><button id="prev">←</button><span id="page"></span><button id="next">→</button></div></div><aside id="detail"></aside></div>
+  </section>
+  <footer data-t="支持 UTF-8 编码的 SRT / WebVTT，每份最多 4 MiB。检测结果仅供复核，导出的 JSON 含问题片段原文。|UTF-8 SRT / WebVTT · 4 MiB per file. Review flagged cues manually. Exported JSON includes flagged text."></footer>
+</main>
+<script src="guard.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), G=SubtitleGuard;
+let en=false,demo=false,tracks=[null,null],report=null,filter='all',page=0,selected=null,shown=[],busy=0;
+const tr=s=>s.split('|')[en?1:0]||s.split('|')[0];
+function make(tag,cls='',s=''){
+  const node=document.createElement(tag);
+  node.className=cls; node.textContent=s;
+  return node;
+}
+const example=[
+  [0,3,'The train leaves at six.','火车六点出发。'],
+  [4,7,'Have you seen my bag?','Error: 504'],
+  [8,11,'It is by the door.',null],
+  [12,15,'We are running late.','我们要迟到了。'],
+  [16,19,'Wait for me!','等等我！'],
+  [20,23,'Wait for me!','等等我！'],
+  [24,26,'Take platform 12.','去 13 号站台。'],
+  [27,30,'Not platform 13.','别去 13 号站台。']
+];
+function sample(ref){
+  return example.filter(r=>ref||r[3]!==null).map(([a,b,x,y],i)=>{
+    const offset=!ref&&a===12?450:0;
+    return [i+1,G.stamp(a*1000+offset).replace('.',',')+' --> '+G.stamp(b*1000+offset).replace('.',','),ref?x:y].join('\n');
+  }).join('\n\n');
+}
+function loadDemo(){
+  demo=true; tracks=[{name:'Last-train.zh.srt',text:sample(false)},{name:'Last-train.en.srt',text:sample(true)}];
+  $('script').value='auto'; $('tolerance').value=200; $('pasteBox').hidden=true; run();
+}
+function files(){
+  $('files').replaceChildren();
+  tracks.forEach((file,i)=>{
+    const label=make('label','upload'), input=make('input');
+    input.type='file';input.accept='.srt,.vtt,text/vtt';
+    const icon=make('span','fileIcon');
+    icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H5v18h14V8l-5-5Z M14 3v5h5M8 12h8m-8 4h5"/></svg>';
+    const meta=make('span','filemeta');
+    meta.append(make('small','',tr(i?'原文字幕 · 可选|Reference · Optional':'待检字幕|Target subtitles')),make('span','filename',file?file.name:tr('选择或拖入字幕文件|Choose or drop subtitles')));
+    label.append(icon,meta,make('strong','',tr(file?'替换|Replace':'浏览|Browse')),input);
+    input.onchange=()=>load(input.files[0],i);
+    label.ondragover=e=>{e.preventDefault();label.classList.add('over')};
+    label.ondragleave=()=>label.classList.remove('over');
+    label.ondrop=e=>{e.preventDefault();label.classList.remove('over');load(e.dataTransfer.files[0],i)};
+    $('files').append(label);
+  });
+  $('detach').hidden=!tracks[1]||demo;
+}
+async function load(file,i){
+  if (!file || busy) return;
+  busy++; $('notice').textContent=tr('正在读取…|Reading…');
+  try{
+    if (file.size>4194304) throw Error();
+    const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+    if (text.includes('\0')) throw Error();
+    if (demo) tracks=[null,null];
+    demo=false; tracks[i]={name:file.name,text}; $('pasteBox').hidden=true;run();
+  }catch(e){$('notice').textContent=tr('未替换文件。请检查文件大小和 UTF-8 编码。|File unchanged. Check the file size and UTF-8 encoding.')}
+  finally {busy--;}
+}
+
+function run(){
+  $('notice').textContent=''; report=null;
+  filter='all'; page=0; selected=null;
+  try{
+    if(!$('tolerance').checkValidity() || !$('tolerance').value) throw Error(tr('允许偏移必须为 0–60000 的整数。|Use a whole number from 0 to 60000.'));
+    if(tracks[0]) report=G.check(tracks[0].text,tracks[1]?.text,{language:$('script').value,tolerance:Number($('tolerance').value)});
+  }catch(e){$('notice').textContent=e.message;}
+  render();
+}
+function render(){
+  document.documentElement.lang=en?'en':'zh-CN';$('lang').textContent=en?'中文':'English';
+  document.querySelectorAll('[data-t]').forEach(n=>n.textContent=tr(n.dataset.t));
+  files();
+  const s=report?.summary;
+  $('export').disabled=!s;
+  $('total').textContent=s?.cues??'—';$('duration').textContent=s?G.stamp(s.duration).slice(0,8):'—';
+  for(const k of ['errors','warnings']) $(k).textContent=s?.[k]??'—';
+  const end=report?.findings.reduce((v,f)=>Math.max(v,f.at||0),s.duration)||0;
+  $('end').textContent=G.stamp(end).slice(0,8);
+  $('badge').textContent=tr(demo?'示例数据|Demo':!s?'待载入|Waiting':!report.findings.length?'通过|Passed':tracks[1]?'双轨对照|Comparison':'单轨检查|Single track');
+  $('badge').className='tag'+(s&&!report.findings.length?' good':'');
+  document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.filter===filter));
+  shown=(report?.findings||[]).filter(f=>filter==='all'||f.severity===filter);
+  const part=shown.slice(page*50,page*50+50);
+  if(!part.includes(selected)) selected=part[0]||null;
+  $('rail').replaceChildren();$('list').replaceChildren();
+  $('pager').hidden=shown.length<=50;
+  $('prev').disabled=!page; $('next').disabled=(page+1)*50>=shown.length;
+  $('page').textContent=(page+1)+' / '+Math.ceil(shown.length/50);
+  part.forEach((f,i)=>{
+    const rule=G.rules[f.code], title=rule[en?2:1], btn=make('button','issue');
+    const text=make('div');
+    text.append(make('strong','',title),make('small','mono',f.code));
+    btn.append(make('span','tag '+f.severity,tr(f.severity==='error'?'错误|Error':'复核|Review')),text,make('time','',G.stamp(f.at)));
+    btn.onclick=()=>select(f); $('list').append(btn);
+    const mark=make('button',f.severity);
+    mark.title=G.stamp(f.at)+' '+title;mark.setAttribute('aria-label',mark.title);
+    mark.style.left=(100*(f.at||0)/(end||1))+'%';
+    mark.onclick=()=>{select(f);btn.scrollIntoView({block:'nearest'})};
+    $('rail').append(mark);
+  });
+  if(!part.length) $('list').append(make('div','empty',tr(!s?'请先载入待检字幕|Load a target file first':shown.length===0&&filter==='all'?'✓ 未发现问题|✓ No issues detected':'该分类没有问题|No findings for this filter')));
+  select(selected);
+}
+function select(f){
+  selected=f;
+  const d=$('detail');d.replaceChildren();
+  const index=f?shown.indexOf(f)-page*50:-1;
+  Array.from($('list').children).forEach((b,i)=>b.setAttribute('aria-current',index===i));
+  Array.from($('rail').children).forEach((b,i)=>b.classList.toggle('active',index===i));
+  if(!f){d.append(make('p','',tr(tracks[1]&&report?'检查未覆盖语义准确性或音画同步，交付前请回看成片。|Review meaning and audio sync manually before publishing.':'可同时载入原文和译文，对照时间码与内容。|Add a reference to compare timestamps and text.')));return;}
+  if(!f.cue&&!f.ref) d.append(make('p','',tr(f.track==='reference'?'原文字幕|Reference':'待检字幕|Target')));
+  const rule=G.rules[f.code];
+  d.append(make('span','tag mono',f.code),make('h3','',rule[en?2:1]));
+  for(const [c,name] of [[f.ref,'原文|Reference'],[f.cue,'待检|Target']]){
+    if(!c) continue;
+    const box=make('div','excerpt');
+    box.append(make('small','',tr(name)+(c.n?' #'+c.n:'')+' · '+tr('行 |Line ')+c.line+' · '+G.stamp(c.start)+' → '+G.stamp(c.end)),make('div','',c.text||tr('（空）|(empty)')));
+    d.append(box);
+  }
+  if(f.delta) d.append(make('p','mono',tr('起点 |Start ')+f.delta.start+' ms · '+tr('终点 |End ')+f.delta.end+' ms'));
+  d.append(make('div','advice',tr('处理建议|Next step')),make('p','',rule[en?4:3]));
+}
+$('lang').onclick=()=>{en=!en;render()};
+$('demo').onclick=loadDemo;
+$('detach').onclick=()=>{tracks[1]=null;run()};
+$('clear').onclick=()=>{tracks=[null,null];demo=false;$('pasteBox').hidden=true;$('raw0').value=$('raw1').value='';run()};
+$('tolerance').onchange=$('script').onchange=run;
+$('paste').onclick=()=>{
+  $('pasteBox').hidden=false;
+  tracks.forEach((t,i)=>$('raw'+i).value=!demo&&t?t.text:'');$('raw0').focus();
+};
+$('cancel').onclick=()=>$('pasteBox').hidden=true;
+$('apply').onclick=()=>{
+  if (!$('raw0').value.trim()){ $('notice').textContent=tr('请粘贴待检字幕。|Paste target subtitles.'); return; }
+  if ([$('raw0'),$('raw1')].some(a=>new Blob([a.value]).size>4194304)){ $('notice').textContent=tr('每份字幕最多 4 MiB。|4 MiB limit per file.');return; }
+  demo=false;
+  tracks=[{name:tr('粘贴的译文|Pasted target'),text:$('raw0').value},$('raw1').value?{name:tr('粘贴的原文|Pasted reference'),text:$('raw1').value}:null];
+  $('pasteBox').hidden=true;run();
+};
+$('export').onclick=()=>{
+  const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'});
+  const a=make('a');a.href=URL.createObjectURL(blob);a.download='subtitleguard-report.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+};
+document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;page=0;render()});
+$('prev').onclick=()=>{page--;render()};$('next').onclick=()=>{page++;render()};
+window.addEventListener('dragover',e=>e.preventDefault());
+window.addEventListener('drop',e=>e.preventDefault());
+loadDemo();
+</script>
+</body></html>

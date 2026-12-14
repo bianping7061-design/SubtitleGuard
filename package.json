@@ -1,0 +1,14 @@
+{
+  "name": "subtitleguard",
+  "version": "0.1.0",
+  "description": "Offline checks for subtitle translations and timelines",
+  "license": "MIT",
+  "private": true,
+  "main": "guard.js",
+  "scripts": {
+    "test": "node --test guard.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
